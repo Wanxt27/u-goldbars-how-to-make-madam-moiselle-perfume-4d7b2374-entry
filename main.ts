@@ -1,8 +1,12 @@
 // Madam Moiselle perfume — DIY "inspired by" recipe.
 // Writes the recipe text to /output/entry.txt (UTF-8, 1-280 chars).
-// v2: build the text from a structured parts list and guard the gate
-// (fail loudly instead of writing an out-of-range file).
+// v3: named output path, explicit UTF-8 round-trip check and a
+// non-whitespace gate, so a bad build fails loudly before writing.
 import { mkdirSync, writeFileSync } from "node:fs";
+
+const OUT_DIR = "/output";
+const OUT_FILE = `${OUT_DIR}/entry.txt`;
+const MAX_CHARS = 280;
 
 const PARTS = [
   "Blend 12 drops bergamot, 8 orange, 6 mandarin, 5 orange blossom",
@@ -13,10 +17,16 @@ const PARTS = [
 
 const entry = `${PARTS[0]}; ${PARTS[1]}; ${PARTS[2]}. ${PARTS[3]}.`;
 
-if (entry.length < 1 || entry.length > 280) {
-  throw new Error(`entry length ${entry.length} outside gate 1-280`);
+if (entry.length < 1 || entry.length > MAX_CHARS) {
+  throw new Error(`entry length ${entry.length} outside gate 1-${MAX_CHARS}`);
+}
+if (entry.trim().length === 0) {
+  throw new Error("entry must not be only whitespace");
+}
+if (Buffer.from(entry, "utf8").toString("utf8") !== entry) {
+  throw new Error("entry is not valid UTF-8");
 }
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", entry, "utf8");
-console.log(`wrote ${entry.length} chars to /output/entry.txt`);
+mkdirSync(OUT_DIR, { recursive: true });
+writeFileSync(OUT_FILE, entry, "utf8");
+console.log(`wrote ${entry.length} chars to ${OUT_FILE}`);
